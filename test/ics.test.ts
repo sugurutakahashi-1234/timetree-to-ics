@@ -63,6 +63,14 @@ describe("toIcs", () => {
 		expect(bare.some((line) => line.startsWith("LOCATION"))).toBe(false);
 	});
 
+	test("絵文字のある説明は、ずれる字数だけ空白の字（U+2800）を最後の行に足す（iPhone の Google カレンダーが末尾のリンクを短くするため）", () => {
+		const url = "https://timetr.ee/p/example_team/100";
+		// 🗓 と 🎫 は 1 字ずつ、🗓️（異体字セレクタつき）は 2 字ずれる
+		const lines = unfold(toIcs([event({ note: "🗓12/1\n🎫前売", url }), event({ id: "101", note: "🗓️12/2", url })]));
+		expect(lines).toContain(`DESCRIPTION:🗓12/1\\n🎫前売\\n\\n${url}\\n\u2800\u2800`);
+		expect(lines).toContain(`DESCRIPTION:🗓️12/2\\n\\n${url}\\n\u2800\u2800`);
+	});
+
 	test("繰り返しの行は書いたまま渡し、形の分からない行は捨てる", () => {
 		const lines = unfold(toIcs([event({ recurrences: ["RRULE:FREQ=WEEKLY;COUNT=3", "なにか"] })]));
 		expect(lines).toContain("RRULE:FREQ=WEEKLY;COUNT=3");

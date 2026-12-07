@@ -46,7 +46,7 @@ export function toIcs(events: readonly PublicEvent[], options: IcsOptions = {}):
 
 function eventLines(event: PublicEvent): string[] {
 	const location = [event.locationName, event.locationAddress].filter(Boolean).join(", ");
-	const description = [event.note, event.linkUrl, event.url].filter(Boolean).join("\n\n");
+	const description = padForGoogleIos([event.note, event.linkUrl, event.url].filter(Boolean).join("\n\n"));
 	return [
 		"BEGIN:VEVENT",
 		// TimeTree の予定の ID は変わらないので、同じ予定は購読の側でも同じ予定として上書きされる
@@ -81,6 +81,18 @@ export function escapeText(text: string): string {
 		.replace(/;/g, "\\;")
 		.replace(/,/g, "\\,")
 		.replace(/\r\n|\r|\n|\u2028|\u2029/g, "\\n");
+}
+
+const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
+// iPhone の Google カレンダーは、説明の末尾にあるリンクを「UTF-16 の長さ − 見た目の字の数」だけ短くする。
+// 絵文字 1 つで 1 字ずれるので、絵文字が 3 つある予定は、末尾の URL の最後の 3 字がリンクから外れる
+// （2026-12 に実機で確かめた。.ics の折り返しとは関係がなく、説明の途中のリンクは切れない）。
+// 末尾の空白とゼロ幅スペース（U+200B）はアプリが削るので、ずれる字数だけ、削られない空白の字（U+2800）を
+// 最後の行に足して、リンクを末尾から離す
+function padForGoogleIos(description: string): string {
+	const shortage = description.length - [...graphemes.segment(description)].length;
+	return shortage > 0 ? `${description}\n${"\u2800".repeat(shortage)}` : description;
 }
 
 const encoder = new TextEncoder();
