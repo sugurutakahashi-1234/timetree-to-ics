@@ -38,7 +38,9 @@ describe("toIcs", () => {
 
 	test("終日の予定は、最後の日を含む TimeTree の終わりに 1 日足して DTEND にする", () => {
 		// 12/1〜12/3 の 3 日間（TimeTree は最後の日の 0 時を返す）
-		const lines = unfold(toIcs([event({ allDay: true, startAt: DEC_1, endAt: DEC_1 + 2 * DAY })]));
+		const lines = unfold(
+			toIcs([event({ allDay: true, startAt: DEC_1, endAt: DEC_1 + 2 * DAY })])
+		);
 		expect(lines).toContain("DTSTART;VALUE=DATE:20261201");
 		expect(lines).toContain("DTEND;VALUE=DATE:20261204");
 	});
@@ -52,9 +54,11 @@ describe("toIcs", () => {
 					locationAddress: "東京都",
 					url: "https://timetr.ee/p/example_team/100",
 				}),
-			]),
+			])
 		);
-		expect(full).toContain("DESCRIPTION:1 行目\\n2 行目\\n\\nhttps://timetr.ee/p/example_team/100");
+		expect(full).toContain(
+			"DESCRIPTION:1 行目\\n2 行目\\n\\nhttps://timetr.ee/p/example_team/100"
+		);
 		expect(full).toContain("LOCATION:Example Hall\\, 東京都");
 		expect(full).toContain("URL:https://timetr.ee/p/example_team/100");
 
@@ -66,13 +70,22 @@ describe("toIcs", () => {
 	test("絵文字のある説明は、ずれる字数だけ空白の字（U+2800）を最後の行に足す（iPhone の Google カレンダーが末尾のリンクを短くするため）", () => {
 		const url = "https://timetr.ee/p/example_team/100";
 		// 🗓 と 🎫 は 1 字ずつ、🗓️（異体字セレクタつき）は 2 字ずれる
-		const lines = unfold(toIcs([event({ note: "🗓12/1\n🎫前売", url }), event({ id: "101", note: "🗓️12/2", url })]));
-		expect(lines).toContain(`DESCRIPTION:🗓12/1\\n🎫前売\\n\\n${url}\\n\u2800\u2800`);
+		const lines = unfold(
+			toIcs([
+				event({ note: "🗓12/1\n🎫前売", url }),
+				event({ id: "101", note: "🗓️12/2", url }),
+			])
+		);
+		expect(lines).toContain(
+			`DESCRIPTION:🗓12/1\\n🎫前売\\n\\n${url}\\n\u2800\u2800`
+		);
 		expect(lines).toContain(`DESCRIPTION:🗓️12/2\\n\\n${url}\\n\u2800\u2800`);
 	});
 
 	test("繰り返しの行は書いたまま渡し、形の分からない行は捨てる", () => {
-		const lines = unfold(toIcs([event({ recurrences: ["RRULE:FREQ=WEEKLY;COUNT=3", "なにか"] })]));
+		const lines = unfold(
+			toIcs([event({ recurrences: ["RRULE:FREQ=WEEKLY;COUNT=3", "なにか"] })])
+		);
 		expect(lines).toContain("RRULE:FREQ=WEEKLY;COUNT=3");
 		expect(lines).not.toContain("なにか");
 	});
@@ -87,7 +100,7 @@ describe("toIcs", () => {
 					timezone: "Asia/Tokyo",
 					recurrences: ["RRULE:FREQ=WEEKLY;BYDAY=TU"],
 				}),
-			]),
+			])
 		);
 		expect(lines).toContain("DTSTART;TZID=Asia/Tokyo:20261201T080000");
 		expect(lines).toContain("DTEND;TZID=Asia/Tokyo:20261201T100000");
@@ -97,10 +110,19 @@ describe("toIcs", () => {
 	});
 
 	test("繰り返しの無い予定と、時間帯が分からない予定は UTC で出す", () => {
-		expect(unfold(toIcs([event({ timezone: "Asia/Tokyo" })]))).toContain("DTSTART:20261201T090000Z");
+		expect(unfold(toIcs([event({ timezone: "Asia/Tokyo" })]))).toContain(
+			"DTSTART:20261201T090000Z"
+		);
 		// 夏時間のある時間帯は、定義を正しく書けないので UTC にする
-		for (const timezone of [undefined, "Not/AZone", "Asia/Tokyo\r\nX", "America/New_York"]) {
-			const lines = unfold(toIcs([event({ timezone, recurrences: ["RRULE:FREQ=WEEKLY"] })]));
+		for (const timezone of [
+			undefined,
+			"Not/AZone",
+			"Asia/Tokyo\r\nX",
+			"America/New_York",
+		]) {
+			const lines = unfold(
+				toIcs([event({ timezone, recurrences: ["RRULE:FREQ=WEEKLY"] })])
+			);
 			expect(lines).toContain("DTSTART:20261201T090000Z");
 			expect(lines).not.toContain("BEGIN:VTIMEZONE");
 		}
@@ -124,10 +146,17 @@ describe("toIcs", () => {
 describe("toIcs の行の差し込みの防ぎと検査", () => {
 	test("改行を含む URL と繰り返しの行は書かない", () => {
 		const lines = unfold(
-			toIcs([event({ url: "https://example.com/x\r\nATTENDEE:mailto:evil@example.com", recurrences: ["RRULE:FREQ=DAILY\r\nX-EVIL:1"] })]),
+			toIcs([
+				event({
+					url: "https://example.com/x\r\nATTENDEE:mailto:evil@example.com",
+					recurrences: ["RRULE:FREQ=DAILY\r\nX-EVIL:1"],
+				}),
+			])
 		);
 		// 本文（DESCRIPTION）には改行をエスケープした形で残ってよいが、行として差し込まれてはいけない
-		expect(lines.filter((line) => /^(ATTENDEE|X-EVIL|URL)[:;]/.test(line))).toEqual([]);
+		expect(
+			lines.filter((line) => /^(ATTENDEE|X-EVIL|URL)[:;]/.test(line))
+		).toEqual([]);
 		expect(lines.some((line) => line.startsWith("RRULE"))).toBe(false);
 	});
 

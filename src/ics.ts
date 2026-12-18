@@ -14,7 +14,8 @@ export type IcsOptions = {
 	refreshInterval?: string | undefined;
 };
 
-const DURATION = /^P(?=\d|T\d)(\d+Y)?(\d+M)?(\d+W)?(\d+D)?(T(?=\d)(\d+H)?(\d+M)?(\d+S)?)?$/;
+const DURATION =
+	/^P(?=\d|T\d)(\d+Y)?(\d+M)?(\d+W)?(\d+D)?(T(?=\d)(\d+H)?(\d+M)?(\d+S)?)?$/;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -23,10 +24,15 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * 予定を絞りたいときは、絞った配列を渡す: `toIcs(events.filter((e) => !e.allDay), { calendarName })`
  * @throws {RangeError} refreshInterval が ISO 8601 の期間でないとき
  */
-export function toIcs(events: readonly PublicEvent[], options: IcsOptions = {}): string {
+export function toIcs(
+	events: readonly PublicEvent[],
+	options: IcsOptions = {}
+): string {
 	const refresh = options.refreshInterval ?? "PT6H";
 	if (!DURATION.test(refresh)) {
-		throw new RangeError(`refreshInterval は ISO 8601 の期間（例 PT6H）にしてください: ${refresh}`);
+		throw new RangeError(
+			`refreshInterval は ISO 8601 の期間（例 PT6H）にしてください: ${refresh}`
+		);
 	}
 	const lines = [
 		"BEGIN:VCALENDAR",
@@ -34,7 +40,9 @@ export function toIcs(events: readonly PublicEvent[], options: IcsOptions = {}):
 		"PRODID:-//timetree-to-ics//EN",
 		"CALSCALE:GREGORIAN",
 		"METHOD:PUBLISH",
-		...(options.calendarName ? [`X-WR-CALNAME:${escapeText(options.calendarName)}`] : []),
+		...(options.calendarName
+			? [`X-WR-CALNAME:${escapeText(options.calendarName)}`]
+			: []),
 		`REFRESH-INTERVAL;VALUE=DURATION:${refresh}`,
 		`X-PUBLISHED-TTL:${refresh}`,
 		...timezoneLines(events),
@@ -45,8 +53,12 @@ export function toIcs(events: readonly PublicEvent[], options: IcsOptions = {}):
 }
 
 function eventLines(event: PublicEvent): string[] {
-	const location = [event.locationName, event.locationAddress].filter(Boolean).join(", ");
-	const description = padForGoogleIos([event.note, event.linkUrl, event.url].filter(Boolean).join("\n\n"));
+	const location = [event.locationName, event.locationAddress]
+		.filter(Boolean)
+		.join(", ");
+	const description = padForGoogleIos(
+		[event.note, event.linkUrl, event.url].filter(Boolean).join("\n\n")
+	);
 	return [
 		"BEGIN:VEVENT",
 		// TimeTree の予定の ID は変わらないので、同じ予定は購読の側でも同じ予定として上書きされる
@@ -67,7 +79,10 @@ function eventLines(event: PublicEvent): string[] {
 		// URL と繰り返しの行はエスケープせずに書くので、改行を含む物は捨てる（任意の行を差し込ませない）
 		...(event.url && !/[\r\n]/.test(event.url) ? [`URL:${event.url}`] : []),
 		// 繰り返しの行は TimeTree の書いたまま渡す。形の分からない行は捨てる
-		...event.recurrences.filter((line) => /^(RRULE|EXRULE|RDATE|EXDATE)[:;]/.test(line) && !/[\r\n]/.test(line)),
+		...event.recurrences.filter(
+			(line) =>
+				/^(RRULE|EXRULE|RDATE|EXDATE)[:;]/.test(line) && !/[\r\n]/.test(line)
+		),
 		// 人の予定なので、購読した人の空き時間を埋めない
 		"TRANSP:TRANSPARENT",
 		"END:VEVENT",
@@ -91,8 +106,11 @@ const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 // 末尾の空白とゼロ幅スペース（U+200B）はアプリが削るので、ずれる字数だけ、削られない空白の字（U+2800）を
 // 最後の行に足して、リンクを末尾から離す
 function padForGoogleIos(description: string): string {
-	const shortage = description.length - [...graphemes.segment(description)].length;
-	return shortage > 0 ? `${description}\n${"\u2800".repeat(shortage)}` : description;
+	const shortage =
+		description.length - [...graphemes.segment(description)].length;
+	return shortage > 0
+		? `${description}\n${"\u2800".repeat(shortage)}`
+		: description;
 }
 
 const encoder = new TextEncoder();
@@ -121,7 +139,11 @@ type Zone = { tzid: string; offset: string };
 
 function timedLines(event: PublicEvent): string[] {
 	const zone = recurringZone(event);
-	if (!zone) return [`DTSTART:${utcDateTime(event.startAt)}`, `DTEND:${utcDateTime(event.endAt)}`];
+	if (!zone)
+		return [
+			`DTSTART:${utcDateTime(event.startAt)}`,
+			`DTEND:${utcDateTime(event.endAt)}`,
+		];
 	return [
 		`DTSTART;TZID=${zone.tzid}:${localDateTime(event.startAt, zone.tzid)}`,
 		`DTEND;TZID=${zone.tzid}:${localDateTime(event.endAt, zone.tzid)}`,
@@ -148,14 +170,22 @@ function timezoneLines(events: readonly PublicEvent[]): string[] {
 
 function recurringZone(event: PublicEvent): Zone | undefined {
 	const tzid = event.timezone;
-	if (event.allDay || event.recurrences.length === 0 || !tzid || tzid === "UTC" || !/^[A-Za-z0-9_+/-]{1,64}$/.test(tzid)) {
+	if (
+		event.allDay ||
+		event.recurrences.length === 0 ||
+		!tzid ||
+		tzid === "UTC" ||
+		!/^[A-Za-z0-9_+/-]{1,64}$/.test(tzid)
+	) {
 		return undefined;
 	}
 	try {
 		// 予定の年の 1 月と 7 月で時差が同じなら、夏時間が無いとみなす
 		const year = new Date(event.startAt).getUTCFullYear();
 		const offset = utcOffset(tzid, Date.UTC(year, 0, 1));
-		return offset && offset === utcOffset(tzid, Date.UTC(year, 6, 1)) ? { tzid, offset } : undefined;
+		return offset && offset === utcOffset(tzid, Date.UTC(year, 6, 1))
+			? { tzid, offset }
+			: undefined;
 	} catch {
 		return undefined; // 知らない時間帯の名前
 	}
@@ -163,7 +193,10 @@ function recurringZone(event: PublicEvent): Zone | undefined {
 
 // "GMT+09:00" → "+0900"（"GMT" だけのときは +0000）
 function utcOffset(zone: string, ms: number): string | undefined {
-	const name = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "longOffset" })
+	const name = new Intl.DateTimeFormat("en-US", {
+		timeZone: zone,
+		timeZoneName: "longOffset",
+	})
 		.formatToParts(new Date(ms))
 		.find((part) => part.type === "timeZoneName")?.value;
 	if (name === "GMT") return "+0000";
@@ -184,13 +217,16 @@ function localDateTime(ms: number, zone: string): string {
 			second: "2-digit",
 		})
 			.formatToParts(new Date(ms))
-			.map((part) => [part.type, part.value]),
+			.map((part) => [part.type, part.value])
 	);
 	return `${parts.year}${parts.month}${parts.day}T${parts.hour}${parts.minute}${parts.second}`;
 }
 
 function utcDateTime(ms: number): string {
-	return new Date(ms).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+	return new Date(ms)
+		.toISOString()
+		.replace(/[-:]/g, "")
+		.replace(/\.\d{3}/, "");
 }
 
 function utcDate(ms: number): string {

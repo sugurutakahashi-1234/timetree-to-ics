@@ -22,7 +22,7 @@ const MAX_PAGES = 20;
 /** `fetch` と同じ形の関数。テストや、独自の取得の仕方を差し込むときに渡す */
 export type FetchLike = (
 	input: string,
-	init?: { headers?: Record<string, string>; signal?: AbortSignal | undefined },
+	init?: { headers?: Record<string, string>; signal?: AbortSignal | undefined }
 ) => Promise<Response>;
 
 /** 公開カレンダーの情報 */
@@ -78,8 +78,18 @@ export class TimeTreeError extends Error {
 	/** TimeTree が返した HTTP の番号（`kind` が `http` のときと、返事の形が違ったとき） */
 	readonly status: number | undefined;
 
-	constructor(message: string, options: { kind: TimeTreeErrorKind; status?: number | undefined; cause?: unknown }) {
-		super(message, options.cause === undefined ? undefined : { cause: options.cause });
+	constructor(
+		message: string,
+		options: {
+			kind: TimeTreeErrorKind;
+			status?: number | undefined;
+			cause?: unknown;
+		}
+	) {
+		super(
+			message,
+			options.cause === undefined ? undefined : { cause: options.cause }
+		);
 		this.name = "TimeTreeError";
 		this.kind = options.kind;
 		this.status = options.status;
@@ -102,7 +112,7 @@ export function parseCalendarRef(input: string): string {
 	if (!ALIAS.test(alias)) {
 		// 入力をそのまま文に入れない（招待の URL の合言葉などがログに残らないように）
 		throw new TypeError(
-			"公開カレンダーの名前か URL ではありません。受け付けるのは、名前・https://timetreeapp.com/public_calendars/<名前>・https://timetr.ee/p/<名前> です（非公開のカレンダーは読めません）",
+			"公開カレンダーの名前か URL ではありません。受け付けるのは、名前・https://timetreeapp.com/public_calendars/<名前>・https://timetr.ee/p/<名前> です（非公開のカレンダーは読めません）"
 		);
 	}
 	return alias;
@@ -118,13 +128,23 @@ type RawCalendar = { alias_code?: string; name?: string; url?: string };
  */
 export async function fetchPublicCalendar(
 	calendar: string,
-	options: { fetch?: FetchLike | undefined; signal?: AbortSignal | undefined } = {},
+	options: {
+		fetch?: FetchLike | undefined;
+		signal?: AbortSignal | undefined;
+	} = {}
 ): Promise<PublicCalendar> {
 	const ref = parseCalendarRef(calendar);
-	const body = await getJson(options.fetch ?? fetch, `${TIMETREE_ORIGIN}/api/v2/public_calendars/${ref}`, options.signal);
+	const body = await getJson(
+		options.fetch ?? fetch,
+		`${TIMETREE_ORIGIN}/api/v2/public_calendars/${ref}`,
+		options.signal
+	);
 	const raw = (body as { public_calendar?: RawCalendar }).public_calendar;
 	if (typeof raw?.name !== "string") {
-		throw new TimeTreeError("公開カレンダーの返事に名前がありません（API の形が変わった可能性）", { kind: "format" });
+		throw new TimeTreeError(
+			"公開カレンダーの返事に名前がありません（API の形が変わった可能性）",
+			{ kind: "format" }
+		);
 	}
 	return {
 		aliasCode: raw.alias_code ?? ref,
@@ -176,7 +196,10 @@ export type FetchEventsOptions = {
  * @throws {RangeError} from・to が無効な日付のとき、from が to より後のとき、予定が 6000 件を超えたとき
  * @throws {TimeTreeError} TimeTree を読めなかったとき
  */
-export async function fetchPublicEvents(calendar: string, options: FetchEventsOptions): Promise<PublicEvent[]> {
+export async function fetchPublicEvents(
+	calendar: string,
+	options: FetchEventsOptions
+): Promise<PublicEvent[]> {
 	const ref = parseCalendarRef(calendar);
 	const from = options.from.getTime();
 	const to = options.to.getTime();
@@ -186,28 +209,42 @@ export async function fetchPublicEvents(calendar: string, options: FetchEventsOp
 	if (from > to) {
 		throw new RangeError("from は to より前にしてください");
 	}
-	const base = new URL(`${TIMETREE_ORIGIN}/api/v2/public_calendars/${ref}/public_events`);
+	const base = new URL(
+		`${TIMETREE_ORIGIN}/api/v2/public_calendars/${ref}/public_events`
+	);
 	base.searchParams.set("from", String(from));
 	base.searchParams.set("to", String(to));
-	base.searchParams.set("utc_offset", String(options.utcOffsetSeconds ?? 9 * 60 * 60));
+	base.searchParams.set(
+		"utc_offset",
+		String(options.utcOffsetSeconds ?? 9 * 60 * 60)
+	);
 
 	const events: PublicEvent[] = [];
 	let cursor: string | undefined;
 	for (let page = 0; page < MAX_PAGES; page++) {
 		const url = new URL(base);
 		if (cursor) url.searchParams.set("cursor", cursor);
-		const body = (await getJson(options.fetch ?? fetch, url.toString(), options.signal)) as RawEventsPage;
+		const body = (await getJson(
+			options.fetch ?? fetch,
+			url.toString(),
+			options.signal
+		)) as RawEventsPage;
 		if (!Array.isArray(body.public_events)) {
-			throw new TimeTreeError("予定の返事に public_events がありません（API の形が変わった可能性）", {
-				kind: "format",
-			});
+			throw new TimeTreeError(
+				"予定の返事に public_events がありません（API の形が変わった可能性）",
+				{
+					kind: "format",
+				}
+			);
 		}
 		events.push(...body.public_events.map(normalizeEvent));
 		if (!body.paging?.next || !body.paging.next_cursor) return events;
 		cursor = body.paging.next_cursor;
 	}
 	// 呼ぶ側が範囲を狭めれば読めるので、API の変化（format）ではなく範囲の誤りとして返す
-	throw new RangeError(`予定が ${MAX_PAGES * 300} 件を超えました。範囲（日数）を狭めてください`);
+	throw new RangeError(
+		`予定が ${MAX_PAGES * 300} 件を超えました。範囲（日数）を狭めてください`
+	);
 }
 
 function normalizeEvent(raw: RawEvent): PublicEvent {
@@ -222,7 +259,10 @@ function normalizeEvent(raw: RawEvent): PublicEvent {
 		typeof endAt !== "number" ||
 		!Number.isFinite(endAt)
 	) {
-		throw new TimeTreeError("予定に ID か時刻がありません（API の形が変わった可能性）", { kind: "format" });
+		throw new TimeTreeError(
+			"予定に ID か時刻がありません（API の形が変わった可能性）",
+			{ kind: "format" }
+		);
 	}
 	return {
 		id: String(id),
@@ -231,25 +271,34 @@ function normalizeEvent(raw: RawEvent): PublicEvent {
 		allDay: raw.all_day === true,
 		startAt,
 		endAt,
-		timezone: typeof raw.start_timezone === "string" && raw.start_timezone ? raw.start_timezone : undefined,
+		timezone:
+			typeof raw.start_timezone === "string" && raw.start_timezone
+				? raw.start_timezone
+				: undefined,
 		locationName: raw.location_name ?? "",
 		locationAddress: raw.location_address ?? "",
 		linkUrl: raw.link_url ?? "",
 		url: raw.url ?? "",
-		recurrences: Array.isArray(raw.recurrences) ? raw.recurrences.filter((line) => typeof line === "string") : [],
+		recurrences: Array.isArray(raw.recurrences)
+			? raw.recurrences.filter((line) => typeof line === "string")
+			: [],
 		createdAt: raw.created_at ?? raw.updated_at ?? startAt,
 		updatedAt: raw.updated_at ?? raw.created_at ?? startAt,
 	};
 }
 
-async function getJson(doFetch: FetchLike, url: string, signal: AbortSignal | undefined): Promise<object> {
+async function getJson(
+	doFetch: FetchLike,
+	url: string,
+	signal: AbortSignal | undefined
+): Promise<object> {
 	let response: Response;
 	try {
 		response = await doFetch(url, { headers: { ...CLIENT_HEADER }, signal });
 	} catch (error) {
 		throw new TimeTreeError(
 			`TimeTree に接続できません: ${error instanceof Error ? error.message : String(error)}`,
-			{ kind: "network", cause: error },
+			{ kind: "network", cause: error }
 		);
 	}
 	if (!response.ok) {
@@ -259,23 +308,32 @@ async function getJson(doFetch: FetchLike, url: string, signal: AbortSignal | un
 				: response.status === 429
 					? "（読む回数が多すぎます。間を空けてください）"
 					: "";
-		throw new TimeTreeError(`TimeTree が ${response.status} を返しました${hint}`, { kind: "http", status: response.status });
+		throw new TimeTreeError(
+			`TimeTree が ${response.status} を返しました${hint}`,
+			{ kind: "http", status: response.status }
+		);
 	}
 	let body: unknown;
 	try {
 		body = await response.json();
 	} catch (error) {
-		throw new TimeTreeError("TimeTree の返事が JSON ではありません（API の形が変わった可能性）", {
-			kind: "format",
-			status: response.status,
-			cause: error,
-		});
+		throw new TimeTreeError(
+			"TimeTree の返事が JSON ではありません（API の形が変わった可能性）",
+			{
+				kind: "format",
+				status: response.status,
+				cause: error,
+			}
+		);
 	}
 	if (typeof body !== "object" || body === null) {
-		throw new TimeTreeError("TimeTree の返事が想定の形ではありません（API の形が変わった可能性）", {
-			kind: "format",
-			status: response.status,
-		});
+		throw new TimeTreeError(
+			"TimeTree の返事が想定の形ではありません（API の形が変わった可能性）",
+			{
+				kind: "format",
+				status: response.status,
+			}
+		);
 	}
 	return body;
 }

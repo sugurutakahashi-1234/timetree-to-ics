@@ -6,7 +6,9 @@ import { join } from "node:path";
 // 見本の名前は example_team だけにする
 const ALLOWED = new Set(["example_team"]);
 const FILES = [
-	...["src", "test"].flatMap((dir) => readdirSync(dir).map((name) => join(dir, name))),
+	...["src", "test"].flatMap((dir) =>
+		readdirSync(dir).map((name) => join(dir, name))
+	),
 	"README.md",
 	"AGENTS.md",
 	"CONTRIBUTING.md",
@@ -14,10 +16,14 @@ const FILES = [
 
 test("公開カレンダーの名前は、見本の example_team だけ", () => {
 	const found = FILES.flatMap((file) =>
-		[...readFileSync(file, "utf8").matchAll(/(?:public_calendars|timetr\.ee\/p)\/([A-Za-z0-9_-]+)/g)]
+		[
+			...readFileSync(file, "utf8").matchAll(
+				/(?:public_calendars|timetr\.ee\/p)\/([A-Za-z0-9_-]+)/g
+			),
+		]
 			.map((m) => m[1] ?? "")
 			.filter((name) => !ALLOWED.has(name))
-			.map((name) => `${file}: ${name}`),
+			.map((name) => `${file}: ${name}`)
 	);
 	expect(found).toEqual([]);
 });

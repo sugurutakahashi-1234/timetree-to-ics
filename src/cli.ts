@@ -28,7 +28,9 @@ async function main(): Promise<number> {
 	try {
 		parsed = parse();
 	} catch (error) {
-		console.error(`${error instanceof Error ? error.message : String(error)}\n\n${usage}`);
+		console.error(
+			`${error instanceof Error ? error.message : String(error)}\n\n${usage}`
+		);
 		return 2;
 	}
 	const { values, positionals } = parsed;
@@ -55,16 +57,24 @@ async function main(): Promise<number> {
 				await writeFile(values.output, result.ics);
 			} catch (error) {
 				const code = (error as NodeJS.ErrnoException).code;
-				console.error(`${values.output} に書き込めません${code ? `（${code}）` : ""}`);
+				console.error(
+					`${values.output} に書き込めません${code ? `（${code}）` : ""}`
+				);
 				return 1;
 			}
-			console.error(`${result.calendar.name}: ${result.events.length} 件を ${values.output} に書き出しました`);
+			console.error(
+				`${result.calendar.name}: ${result.events.length} 件を ${values.output} に書き出しました`
+			);
 		} else {
 			process.stdout.write(result.ics);
 		}
 		return 0;
 	} catch (error) {
-		if (error instanceof TimeTreeError || error instanceof TypeError || error instanceof RangeError) {
+		if (
+			error instanceof TimeTreeError ||
+			error instanceof TypeError ||
+			error instanceof RangeError
+		) {
 			console.error(error.message);
 			return 1;
 		}
@@ -88,7 +98,8 @@ function parse() {
 function toNumber(value: string | undefined, name: string): number | undefined {
 	if (value === undefined) return undefined;
 	const n = Number(value);
-	if (!Number.isFinite(n)) throw new RangeError(`${name} には数を渡してください: ${value}`);
+	if (!Number.isFinite(n))
+		throw new RangeError(`${name} には数を渡してください: ${value}`);
 	return n;
 }
 

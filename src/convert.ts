@@ -1,7 +1,13 @@
 // 公開カレンダーを読んで、今後の予定だけの .ics を 1 回で作る。
 
 import { type IcsOptions, toIcs } from "./ics.ts";
-import { type FetchLike, fetchPublicCalendar, fetchPublicEvents, type PublicCalendar, type PublicEvent } from "./timetree.ts";
+import {
+	type FetchLike,
+	fetchPublicCalendar,
+	fetchPublicEvents,
+	type PublicCalendar,
+	type PublicEvent,
+} from "./timetree.ts";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_DAYS = 3650;
@@ -43,7 +49,10 @@ export type ConvertResult = {
  * const { ics } = await timetreeToIcs("https://timetr.ee/p/example_team");
  * return new Response(ics, { headers: { "content-type": ICS_CONTENT_TYPE } });
  */
-export async function timetreeToIcs(calendar: string, options: ConvertOptions = {}): Promise<ConvertResult> {
+export async function timetreeToIcs(
+	calendar: string,
+	options: ConvertOptions = {}
+): Promise<ConvertResult> {
 	const pastDays = days(options.pastDays ?? 0, "pastDays");
 	const futureDays = days(options.futureDays ?? 365, "futureDays");
 	const now = (options.now ?? new Date()).getTime();
@@ -54,17 +63,34 @@ export async function timetreeToIcs(calendar: string, options: ConvertOptions = 
 	const to = now + futureDays * DAY_MS;
 
 	const [meta, fetched] = await Promise.all([
-		fetchPublicCalendar(calendar, { fetch: options.fetch, signal: options.signal }),
+		fetchPublicCalendar(calendar, {
+			fetch: options.fetch,
+			signal: options.signal,
+		}),
 		// TimeTree の範囲の扱いが分からないので 1 日広く読み、下で絞る
-		fetchPublicEvents(calendar, { from: new Date(from - DAY_MS), to: new Date(to), fetch: options.fetch, signal: options.signal }),
+		fetchPublicEvents(calendar, {
+			from: new Date(from - DAY_MS),
+			to: new Date(to),
+			fetch: options.fetch,
+			signal: options.signal,
+		}),
 	]);
 
 	const events = fetched
-		.filter((event) => (event.recurrences.length > 0 ? !endedBefore(event, from) : endOf(event) > from) && event.startAt <= to)
+		.filter(
+			(event) =>
+				(event.recurrences.length > 0
+					? !endedBefore(event, from)
+					: endOf(event) > from) && event.startAt <= to
+		)
 		.filter((event) => options.filter?.(event) ?? true)
 		.sort((a, b) => a.startAt - b.startAt || a.id.localeCompare(b.id));
 
-	return { ics: toIcs(events, { calendarName: meta.name, ...options.ics }), calendar: meta, events };
+	return {
+		ics: toIcs(events, { calendarName: meta.name, ...options.ics }),
+		calendar: meta,
+		events,
+	};
 }
 
 // 終日の予定の endAt は最終日の 0 時なので、その日の終わりまでを予定の中と見る
@@ -77,13 +103,25 @@ function endOf(event: PublicEvent): number {
 function endedBefore(event: PublicEvent, from: number): boolean {
 	const matches = event.recurrences
 		.filter((line) => line.startsWith("RRULE"))
-		.map((line) => /[;:]UNTIL=(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})Z?)?/.exec(line));
+		.map((line) =>
+			/[;:]UNTIL=(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})Z?)?/.exec(line)
+		);
 	if (matches.length === 0) return false;
 	let last = Number.NEGATIVE_INFINITY;
 	for (const match of matches) {
 		if (!match) return false;
 		const [, y, mo, d, h = "23", mi = "59", s = "59"] = match;
-		last = Math.max(last, Date.UTC(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi), Number(s)));
+		last = Math.max(
+			last,
+			Date.UTC(
+				Number(y),
+				Number(mo) - 1,
+				Number(d),
+				Number(h),
+				Number(mi),
+				Number(s)
+			)
+		);
 	}
 	// UNTIL は最後の回の始まり。その回の長さの分だけ後ろまでは、まだ終わっていない
 	return last + (endOf(event) - event.startAt) < from;
@@ -91,7 +129,9 @@ function endedBefore(event: PublicEvent, from: number): boolean {
 
 function days(value: number, name: string): number {
 	if (!Number.isFinite(value) || value < 0 || value > MAX_DAYS) {
-		throw new RangeError(`${name} は 0〜${MAX_DAYS} の数にしてください: ${value}`);
+		throw new RangeError(
+			`${name} は 0〜${MAX_DAYS} の数にしてください: ${value}`
+		);
 	}
 	return value;
 }

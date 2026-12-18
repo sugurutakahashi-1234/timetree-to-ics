@@ -6,8 +6,15 @@ import { join } from "node:path";
 import { VERSION } from "../src/timetree.ts";
 
 async function run(...args: string[]) {
-	const proc = Bun.spawn(["bun", "--preload", "./test/cli-preload.ts", "src/cli.ts", ...args], { stdout: "pipe", stderr: "pipe" });
-	const [stdout, stderr, code] = await Promise.all([new Response(proc.stdout).text(), new Response(proc.stderr).text(), proc.exited]);
+	const proc = Bun.spawn(
+		["bun", "--preload", "./test/cli-preload.ts", "src/cli.ts", ...args],
+		{ stdout: "pipe", stderr: "pipe" }
+	);
+	const [stdout, stderr, code] = await Promise.all([
+		new Response(proc.stdout).text(),
+		new Response(proc.stderr).text(),
+		proc.exited,
+	]);
 	return { stdout, stderr, code };
 }
 
@@ -33,7 +40,10 @@ describe("コマンド", () => {
 	});
 
 	test("-o で、ファイルに書いて件数を出す", async () => {
-		const file = join(mkdtempSync(join(tmpdir(), "timetree-to-ics-")), "calendar.ics");
+		const file = join(
+			mkdtempSync(join(tmpdir(), "timetree-to-ics-")),
+			"calendar.ics"
+		);
 		const { stderr, code } = await run("example_team", "-o", file);
 		expect(code).toBe(0);
 		expect(stderr).toContain("Example Team: 1 件");
@@ -41,7 +51,11 @@ describe("コマンド", () => {
 	});
 
 	test("書き込めない出力先は、理由を出して 1 で終わる", async () => {
-		const { stderr, code } = await run("example_team", "-o", "/nonexistent-dir/calendar.ics");
+		const { stderr, code } = await run(
+			"example_team",
+			"-o",
+			"/nonexistent-dir/calendar.ics"
+		);
 		expect(code).toBe(1);
 		expect(stderr).toContain("書き込めません");
 	});

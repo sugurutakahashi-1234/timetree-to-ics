@@ -12,11 +12,18 @@ if (!calendar) {
 }
 
 const result = await timetreeToIcs(calendar);
-if (!result.calendar.name) throw new Error("カレンダーの名前が空（API の形が変わった可能性）");
+if (!result.calendar.name)
+	throw new Error("カレンダーの名前が空（API の形が変わった可能性）");
 ICAL.parse(result.ics);
 
 // 今後の予定は 0 件のこともあるので、前後 1 年で 1 件以上読めるかで形を確かめる
-const around = await fetchPublicEvents(calendar, { from: new Date(Date.now() - 365 * DAY), to: new Date(Date.now() + 365 * DAY) });
-if (around.length === 0) throw new Error("前後 1 年の予定が 0 件（API の形が変わった可能性）");
+const around = await fetchPublicEvents(calendar, {
+	from: new Date(Date.now() - 365 * DAY),
+	to: new Date(Date.now() + 365 * DAY),
+});
+if (around.length === 0)
+	throw new Error("前後 1 年の予定が 0 件（API の形が変わった可能性）");
 
-console.log(`読めた: 今後の予定 ${result.events.length} 件・前後 1 年の予定 ${around.length} 件`);
+console.log(
+	`読めた: 今後の予定 ${result.events.length} 件・前後 1 年の予定 ${around.length} 件`
+);
