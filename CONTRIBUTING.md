@@ -8,7 +8,7 @@ issue も PR も歓迎します。特に、TimeTree の API が変わって動�
 
 ```bash
 bun install
-bun run check     # テスト・型の検査・ビルド・Node での起動
+bun run ci        # lint・型の検査・テスト・ビルド・Node での起動
 node dist/cli.js <公開カレンダーの名前か URL>   # 実物で確かめる
 ```
 

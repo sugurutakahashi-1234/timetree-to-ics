@@ -66,7 +66,7 @@ TimeTree の公開カレンダーを、今後の予定だけの .ics にする�
 ## 確かめ方
 
 ```bash
-bun run check                                              # テスト・型の検査・ビルド・Node での起動
+bun run ci                                                 # lint・型の検査・テスト・ビルド・Node での起動
 node dist/cli.js <公開カレンダーの名前か URL> -o /tmp/out.ics   # 実物の確かめ（名前は commit しない）
 ```
 

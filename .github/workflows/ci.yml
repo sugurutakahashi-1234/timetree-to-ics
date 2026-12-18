@@ -24,7 +24,7 @@ jobs:
           # 支える Node は 24 だけ（package.json の engines）
           node-version: 24
       - run: bun install --frozen-lockfile
-      - run: bun run check
+      - run: bun run ci
       - run: npm pack --dry-run
 
   # ワークフローそのものの点検（書き間違い・SHA の固定漏れ・セキュリティ上の問題）。ツールの版は mise.toml で固定している

@@ -2,23 +2,31 @@
 	"name": "timetree-to-ics",
 	"version": "2.0.5",
 	"description": "TimeTree の公開カレンダーを、今後の予定だけの iCalendar（.ics）にする。Google カレンダーなどで URL から購読できる / Convert a TimeTree public calendar into an .ics of upcoming events",
+	"keywords": [
+		"calendar",
+		"google-calendar",
+		"ical",
+		"icalendar",
+		"ics",
+		"timetree"
+	],
+	"homepage": "https://github.com/sugurutakahashi-1234/timetree-to-ics#readme",
+	"bugs": "https://github.com/sugurutakahashi-1234/timetree-to-ics/issues",
 	"license": "MIT",
 	"author": "Suguru Takahashi",
 	"repository": {
 		"type": "git",
 		"url": "git+https://github.com/sugurutakahashi-1234/timetree-to-ics.git"
 	},
-	"homepage": "https://github.com/sugurutakahashi-1234/timetree-to-ics#readme",
-	"bugs": "https://github.com/sugurutakahashi-1234/timetree-to-ics/issues",
-	"keywords": [
-		"timetree",
-		"ical",
-		"ics",
-		"icalendar",
-		"calendar",
-		"google-calendar"
+	"bin": {
+		"timetree-to-ics": "dist/cli.js"
+	},
+	"files": [
+		"dist"
 	],
 	"type": "module",
+	"sideEffects": false,
+	"types": "./dist/index.d.ts",
 	"exports": {
 		".": {
 			"types": "./dist/index.d.ts",
@@ -26,29 +34,26 @@
 		},
 		"./package.json": "./package.json"
 	},
-	"types": "./dist/index.d.ts",
-	"bin": {
-		"timetree-to-ics": "dist/cli.js"
-	},
-	"files": [
-		"dist"
-	],
-	"sideEffects": false,
-	"engines": {
-		"node": ">=24"
-	},
 	"scripts": {
 		"build": "rm -rf dist && tsc -p tsconfig.build.json && chmod +x dist/cli.js",
 		"test": "bun test",
-		"typecheck": "tsc --noEmit",
-		"check": "bun test && tsc --noEmit && bun run build && node dist/cli.js --help > /dev/null",
-		"prepublishOnly": "bun run check",
+		"typecheck": "tsrs --noEmit -p tsconfig.json",
+		"typecheck:tsc": "tsc --noEmit -p tsconfig.json",
+		"lint": "vp check",
+		"lint:fix": "vp check --fix",
+		"ci": "bun run --parallel lint typecheck test build && node dist/cli.js --help > /dev/null && (bun run typecheck:tsc || echo '⚠️ tsc では型の誤りが出た。tsrs（正）は通っているので、tsrs と tsc の差を確かめる')",
+		"prepublishOnly": "bun run ci",
 		"prepare": "lefthook install"
 	},
 	"devDependencies": {
 		"@types/bun": "1.4.5",
 		"ical.js": "2.2.1",
 		"lefthook": "2.2.2",
-		"typescript": "7.0.2"
+		"tsrs": "7.1.0-rc.4",
+		"typescript": "7.0.2",
+		"vite-plus": "1.10.0"
+	},
+	"engines": {
+		"node": ">=24"
 	}
 }

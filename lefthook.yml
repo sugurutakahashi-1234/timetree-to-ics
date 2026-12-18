@@ -1,3 +1,6 @@
+# glob の **/ が直下のファイル（package.json・vite.config.ts）にも当たるようにする。既定の gobwas では当たらない
+glob_matcher: doublestar
+
 # commit の前に動く検査（lefthook。bun install のときに入る）
 
 commit-msg:
@@ -9,6 +12,16 @@ commit-msg:
 
 pre-commit:
   jobs:
+    # staged のファイルだけを直して入れ直す。全体の確かめは pre-push の bun run ci が持つ
+    # --no-error-on-unmatched-pattern: staged のファイルが全部 ignorePatterns に当たるときに止まらないようにする
+    - name: vp-lint-fix
+      glob: "**/*.{js,ts,tsx,jsx}"
+      run: bunx --no-install vp lint --fix --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true
+    - name: vp-fmt-write
+      glob: "**/*.{js,ts,tsx,jsx,json,jsonc,css,md,yml,yaml}"
+      run: bunx --no-install vp fmt --write --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true
     # 秘密の混入を commit の前に止める。gitleaks が入っていない環境では飛ばす（GitHub の push protection が後ろで守る）
     - name: gitleaks
       run: if command -v gitleaks >/dev/null; then gitleaks git --staged --redact --no-banner; else echo "gitleaks が無いので飛ばした"; fi
@@ -21,4 +34,10 @@ pre-commit:
       glob:
         - "src/*.ts"
         - "test/*.ts"
-      run: bun test && bunx tsc --noEmit
+      run: bun test && bun run typecheck
+
+# 検査の入口は bun run ci 1 つ。push してから CI で初めて落ちるのを防ぐ
+pre-push:
+  jobs:
+    - name: ci
+      run: bun run ci

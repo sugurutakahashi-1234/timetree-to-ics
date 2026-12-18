@@ -54,7 +54,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          bun run check
+          bun run ci
           actionlint
           pinact run --check
           zizmor --no-progress .github/workflows
