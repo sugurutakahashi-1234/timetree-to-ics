@@ -38,10 +38,9 @@
 		"build": "rm -rf dist && tsc -p tsconfig.build.json && chmod +x dist/cli.js",
 		"test": "bun test",
 		"typecheck": "tsrs --noEmit -p tsconfig.json",
-		"typecheck:tsc": "tsc --noEmit -p tsconfig.json",
 		"lint": "vp check",
 		"lint:fix": "vp check --fix",
-		"ci": "bun run --parallel lint typecheck test build && node dist/cli.js --help > /dev/null && (bun run typecheck:tsc || echo '⚠️ tsc では型の誤りが出た。tsrs（正）は通っているので、tsrs と tsc の差を確かめる')",
+		"ci": "bun run --parallel lint typecheck test build && node dist/cli.js --help > /dev/null",
 		"prepublishOnly": "bun run ci",
 		"prepare": "lefthook install"
 	},
