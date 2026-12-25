@@ -49,7 +49,7 @@ TimeTree の公開カレンダーを、今後の予定だけの .ics にする�
 
 依存の乗っ取りへの備え。緩めるときは理由を報告に書く。
 
-- 依存はちょうどの版で書き、公開から 7 日たっていない版は入れない（`bunfig.toml`）。GitHub Actions は commit の SHA で固定する（`mise exec -- pinact run`）
+- 依存はちょうどの版で書き、公開から 3 日たっていない版は入れない（`bunfig.toml`）。GitHub Actions は commit の SHA で固定する（`mise exec -- pinact run`）
 - ワークフローは `actionlint`・`pinact run --check`・`zizmor` で点検する。ツールの版は `mise.toml` で固定し、lefthook と CI が同じ版で流す
 - 定期のワークフローは 2 つ。`live.yml`（毎週月曜）が本物の公開カレンダーを 1 回読み、API の変化に気づく（名前は秘密の設定 `TIMETREE_LIVE_CALENDAR` に置き、ログに出さない）。`update.yml`（毎月 1 日）が依存を上げ、確かめが通れば main に直接入れる。Actions の SHA は `update.yml` では上げられないので、上げられる版が実行の要約に出たら手で上げる
 
