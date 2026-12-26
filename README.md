@@ -150,6 +150,7 @@ npx timetree-to-ics https://timetr.ee/p/<名前> -o calendar.ics
 | `--past-days <日数>` | 現在より何日前までに終了した予定を含めるか（デフォルト: 0） |
 | `--future-days <日数>` | 現在より何日先までに開始する予定を含めるか（デフォルト: 365） |
 | `-v, --version` | バージョンを表示 |
+| `-h, --help` | 使い方を表示 |
 
 終了コードは次のとおりです。
 
@@ -318,7 +319,7 @@ Issue に書くカレンダーの名前は、誰でも閲覧できる公開カ�
 
 ## バージョンと後方互換性
 
-後方互換性は重視していません。バージョン番号は Semantic Versioning に従いますが、不要な機能やオプションは移行期間なく削除するため、メジャーバージョンが頻繁に上がります。安定して使いたい場合は、バージョンを固定してインストールしてください（例: `npm install timetree-to-ics@2.0.3`）。変更内容は [Releases](https://github.com/sugurutakahashi-1234/timetree-to-ics/releases) で確認できます。
+後方互換性は重視していません。バージョン番号は Semantic Versioning に従いますが、不要な機能やオプションは移行期間なく削除するため、メジャーバージョンが頻繁に上がります。安定して使いたい場合は、バージョンを固定してインストールしてください（例: `npm install timetree-to-ics@2.0.5`）。変更内容は [Releases](https://github.com/sugurutakahashi-1234/timetree-to-ics/releases) で確認できます。
 
 ## ライセンス
 
